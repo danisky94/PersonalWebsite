@@ -1,0 +1,82 @@
+@inherits LayoutComponentBase
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Models
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+<div class="public-layout">
+    <header class="site-header">
+        <nav class="nav-container">
+            <a href="/" class="nav-logo">EternalPhoto</a>
+            <button class="nav-toggle" onclick="document.querySelector('.nav-links').classList.toggle('open')" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+            <ul class="nav-links">
+                <li><NavLink href="/" Match="NavLinkMatch.All">Home</NavLink></li>
+                <li><NavLink href="/galeria">Galeria</NavLink></li>
+                @if (_config?.MostrarBlog != false)
+                {
+                    <li><NavLink href="/blog">Blog</NavLink></li>
+                }
+                @if (_config?.MostrarPrecos != false)
+                {
+                    <li><NavLink href="/precos">Preços</NavLink></li>
+                }
+                @if (_config?.MostrarReservas != false)
+                {
+                    <li><NavLink href="/reserva">Reserva</NavLink></li>
+                }
+                <li><NavLink href="/contacto">Contacto</NavLink></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main class="site-main">
+        @Body
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">EternalPhoto</span>
+                <p>Danilo Saraiva — Fotógrafo Profissional</p>
+                <p><a href="mailto:foto@dsaraiva.pt">foto@dsaraiva.pt</a></p>
+            </div>
+            <div class="footer-social">
+                <a href="https://instagram.com/daniskyphoto" target="_blank" rel="noopener" aria-label="Instagram">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+                </a>
+                <a href="https://facebook.com/daniskyphoto" target="_blank" rel="noopener" aria-label="Facebook">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                </a>
+                <a href="https://behance.net/daniskyphoto" target="_blank" rel="noopener" aria-label="Behance">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M6.938 4.503c.702 0 1.34.06 1.92.188.577.13 1.07.33 1.485.61.41.28.733.65.96 1.12.225.47.34 1.05.34 1.73 0 .74-.17 1.36-.507 1.86-.338.49-.837.9-1.502 1.22.906.26 1.576.72 2.022 1.37.448.66.665 1.45.665 2.36 0 .75-.13 1.39-.41 1.93-.28.55-.67 1-1.16 1.35-.48.36-1.05.62-1.7.78-.63.17-1.3.25-2.006.25H0V4.51h6.938v-.007zM6.52 10.95c.58 0 1.06-.14 1.44-.41.38-.27.57-.71.57-1.32 0-.33-.06-.61-.18-.83-.12-.22-.28-.4-.48-.53-.2-.14-.44-.23-.7-.28-.27-.06-.55-.09-.845-.09H3.16v3.46h3.36zm.226 5.437c.32 0 .627-.03.918-.09.29-.06.55-.17.77-.33.22-.16.4-.37.53-.63.13-.26.2-.59.2-.99 0-.79-.22-1.36-.67-1.71-.44-.34-1.03-.52-1.77-.52H3.16v4.27h3.586zm8.86-5.017c.36-.43.84-.65 1.44-.65.34 0 .637.06.9.19.27.12.49.29.68.5.19.21.33.45.42.73.09.27.14.56.15.87h-4.02c.02-.76.24-1.32.43-1.64zM24 15.5c0-.39-.02-.79-.07-1.17-.06-.39-.16-.77-.31-1.13-.15-.37-.35-.71-.6-1.01-.25-.3-.56-.56-.93-.77-.37-.21-.8-.38-1.28-.49-.49-.12-1.05-.18-1.68-.18-.63 0-1.2.1-1.73.3-.52.2-.97.48-1.35.84-.38.36-.67.8-.88 1.32-.21.53-.32 1.12-.32 1.78 0 .65.1 1.23.3 1.73.2.5.48.93.84 1.28.36.35.8.62 1.3.81.5.2 1.05.3 1.65.3.84 0 1.56-.18 2.16-.55.6-.36 1.06-.94 1.37-1.72h-1.87c-.08.24-.29.46-.62.67-.33.2-.7.3-1.11.3-.54 0-.99-.15-1.36-.45-.37-.3-.58-.77-.62-1.43H24v-.14zm-5.48-3.04c.43 0 .79.1 1.08.31.29.21.47.55.55 1.02h-3.43c.06-.46.25-.8.57-1.02.31-.22.7-.31 1.23-.31zM15.06 5.14h4.8v1.2h-4.8V5.14z"/></svg>
+                </a>
+            </div>
+            <div class="footer-links">
+                <a href="/testemunhos">Testemunhos</a>
+                @if (_config?.MostrarPrecos != false)
+                {
+                    <a href="/precos">Preços</a>
+                }
+                @if (_config?.MostrarReservas != false)
+                {
+                    <a href="/reserva">Reserva</a>
+                }
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; @DateTime.Now.Year EternalPhoto — Danilo Saraiva. Todos os direitos reservados.</p>
+        </div>
+    </footer>
+
+    <CookieConsent />
+</div>
+
+@code {
+    private ConfiguracaoSite? _config;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+    }
+}

@@ -1,0 +1,62 @@
+@inject IJSRuntime JS
+
+@if (_aberto && Fotos.Count > 0)
+{
+    <div class="lightbox-overlay" @onclick="Fechar" @onkeydown="OnKeyDown" tabindex="0" @ref="_overlay">
+        <button class="lightbox-close" @onclick="Fechar" aria-label="Fechar">✕</button>
+
+        <button class="lightbox-prev" @onclick:stopPropagation="true" @onclick="Anterior" aria-label="Anterior">‹</button>
+
+        <div class="lightbox-content" @onclick:stopPropagation="true">
+            <img src="/api/images/@Fotos[_indiceAtual].CaminhoFicheiro?w=1400&format=webp"
+                 alt="@(Fotos[_indiceAtual].AltText ?? "Fotografia")"
+                 class="lightbox-img" />
+            @if (!string.IsNullOrEmpty(Fotos[_indiceAtual].AltText))
+            {
+                <p class="lightbox-caption">@Fotos[_indiceAtual].AltText</p>
+            }
+            <span class="lightbox-counter">@(_indiceAtual + 1) / @Fotos.Count</span>
+        </div>
+
+        <button class="lightbox-next" @onclick:stopPropagation="true" @onclick="Seguinte" aria-label="Seguinte">›</button>
+    </div>
+}
+
+@code {
+    [Parameter] public List<Foto> Fotos { get; set; } = [];
+
+    private bool _aberto;
+    private int _indiceAtual;
+    private ElementReference _overlay;
+
+    public async Task AbrirAsync(int index)
+    {
+        _indiceAtual = index;
+        _aberto = true;
+        StateHasChanged();
+        await Task.Delay(50);
+        await JS.InvokeVoidAsync("focusElement", _overlay);
+    }
+
+    private void Fechar() => _aberto = false;
+
+    private void Anterior()
+    {
+        _indiceAtual = (_indiceAtual - 1 + Fotos.Count) % Fotos.Count;
+    }
+
+    private void Seguinte()
+    {
+        _indiceAtual = (_indiceAtual + 1) % Fotos.Count;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        switch (e.Key)
+        {
+            case "Escape": Fechar(); break;
+            case "ArrowLeft": Anterior(); break;
+            case "ArrowRight": Seguinte(); break;
+        }
+    }
+}

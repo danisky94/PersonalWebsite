@@ -1,0 +1,47 @@
+@page "/galeria/{Slug}"
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+@if (_galeria == null)
+{
+    <div class="page-container page-top" style="text-align:center; padding:8rem 2rem;">
+        <p style="color:var(--color-text-muted);">A carregar...</p>
+    </div>
+}
+else
+{
+    <PageTitle>@_galeria.Titulo — EternalPhoto</PageTitle>
+
+    <div style="padding-top:var(--nav-height);">
+        <div class="page-container" style="padding-top:3rem; padding-bottom:1rem;">
+            <a href="/galeria" style="color:var(--color-text-muted); font-size:0.875rem; text-transform:uppercase; letter-spacing:0.1em;">
+                ← Galeria
+            </a>
+            <h1 class="section-title" style="margin-top:1.5rem;">@_galeria.Titulo</h1>
+            <p class="section-subtitle">@_galeria.Tipo @((_galeria.Ano.HasValue ? $"· {_galeria.Ano}" : ""))</p>
+        </div>
+
+        <div class="page-container" style="padding-bottom:4rem;">
+            <GalleryGrid Fotos="_galeria.Fotos" />
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = string.Empty;
+
+    private Galeria? _galeria;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _galeria = await Db.Galerias
+            .Include(g => g.Fotos.OrderBy(f => f.Ordem))
+            .FirstOrDefaultAsync(g => g.Slug == Slug && g.Publicado);
+
+        if (_galeria == null)
+            Nav.NavigateTo("/galeria");
+    }
+}

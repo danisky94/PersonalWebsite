@@ -1,0 +1,39 @@
+@if (Fotos != null && Fotos.Count > 0)
+{
+    <div class="gallery-grid" id="@GridId">
+        @for (int i = 0; i < Fotos.Count; i++)
+        {
+            var foto = Fotos[i];
+            var idx = i;
+            <div class="gallery-item" @onclick="() => AbrirLightbox(idx)">
+                <img src="/api/images/@foto.CaminhoFicheiro?w=600&format=webp"
+                     srcset="/api/images/@foto.CaminhoFicheiro?w=400&format=webp 400w,
+                             /api/images/@foto.CaminhoFicheiro?w=800&format=webp 800w"
+                     sizes="(max-width: 768px) calc(100vw - 2rem), (max-width: 1200px) 33vw, 400px"
+                     alt="@(foto.AltText ?? "Fotografia")"
+                     loading="lazy"
+                     width="@(foto.LarguraOriginal ?? 800)"
+                     height="@(foto.AlturaOriginal ?? 600)" />
+            </div>
+        }
+    </div>
+
+    <LightboxViewer Fotos="Fotos" @ref="_lightbox" />
+}
+else
+{
+    <p class="gallery-empty">Nenhuma fotografia disponível.</p>
+}
+
+@code {
+    [Parameter] public List<Foto> Fotos { get; set; } = [];
+    [Parameter] public string GridId { get; set; } = "gallery-grid";
+
+    private LightboxViewer? _lightbox;
+
+    private async Task AbrirLightbox(int index)
+    {
+        if (_lightbox != null)
+            await _lightbox.AbrirAsync(index);
+    }
+}

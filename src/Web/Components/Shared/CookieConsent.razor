@@ -1,0 +1,48 @@
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+@if (_mostrar)
+{
+    <div class="cookie-banner" role="dialog" aria-label="Consentimento de cookies">
+        <div class="cookie-content">
+            <p>
+                Este site utiliza cookies essenciais para o seu funcionamento.
+                Ao continuar a navegar, aceita a utilização de cookies.
+                <a href="/privacidade">Saber mais</a>
+            </p>
+            <div class="cookie-actions">
+                <button class="btn btn-primary" @onclick="Aceitar">Aceitar</button>
+                <button class="btn btn-secondary" @onclick="Recusar">Recusar</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool _mostrar;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var consent = await JS.InvokeAsync<string?>("getCookie", "eternalphoto_consent");
+            if (string.IsNullOrEmpty(consent))
+            {
+                _mostrar = true;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task Aceitar()
+    {
+        await JS.InvokeVoidAsync("setCookie", "eternalphoto_consent", "accepted", 365);
+        _mostrar = false;
+    }
+
+    private async Task Recusar()
+    {
+        await JS.InvokeVoidAsync("setCookie", "eternalphoto_consent", "declined", 365);
+        _mostrar = false;
+    }
+}

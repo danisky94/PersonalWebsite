@@ -1,0 +1,140 @@
+@page "/admin/reservas"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Services
+@inject ReservaService ReservaService
+@rendermode InteractiveServer
+
+<PageTitle>Reservas — Admin</PageTitle>
+
+<h1 class="admin-page-title">Reservas</h1>
+
+<div style="display:flex; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap;">
+    <button class="filter-tab @(_filtro == null ? "active" : "")" @onclick="() => SetFiltro(null)">Todas</button>
+    <button class="filter-tab @(_filtro == EstadoReserva.Pendente ? "active" : "")" @onclick="() => SetFiltro(EstadoReserva.Pendente)">Pendentes</button>
+    <button class="filter-tab @(_filtro == EstadoReserva.Confirmada ? "active" : "")" @onclick="() => SetFiltro(EstadoReserva.Confirmada)">Confirmadas</button>
+    <button class="filter-tab @(_filtro == EstadoReserva.Concluida ? "active" : "")" @onclick="() => SetFiltro(EstadoReserva.Concluida)">Concluídas</button>
+    <button class="filter-tab @(_filtro == EstadoReserva.Cancelada ? "active" : "")" @onclick="() => SetFiltro(EstadoReserva.Cancelada)">Canceladas</button>
+</div>
+
+@if (_reservaDetalhe != null)
+{
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.25rem; color:var(--color-white);">Reserva #@_reservaDetalhe.Id</h2>
+            <button class="btn btn-secondary" style="font-size:0.75rem;" @onclick="() => _reservaDetalhe = null">Fechar</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+            <div>
+                <p class="form-label">Cliente</p>
+                <p style="color:var(--color-text);">@_reservaDetalhe.NomeCliente</p>
+            </div>
+            <div>
+                <p class="form-label">Email</p>
+                <a href="mailto:@_reservaDetalhe.EmailCliente" style="color:var(--color-text);">@_reservaDetalhe.EmailCliente</a>
+            </div>
+            <div>
+                <p class="form-label">Tipo de sessão</p>
+                <p style="color:var(--color-text);">@_reservaDetalhe.TipoSessao</p>
+            </div>
+            <div>
+                <p class="form-label">Data preferida</p>
+                <p style="color:var(--color-text);">@(_reservaDetalhe.DataPreferida?.ToString("dd/MM/yyyy") ?? "Não especificada")</p>
+            </div>
+            @if (!string.IsNullOrEmpty(_reservaDetalhe.Local))
+            {
+                <div>
+                    <p class="form-label">Local</p>
+                    <p style="color:var(--color-text);">@_reservaDetalhe.Local</p>
+                </div>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(_reservaDetalhe.Mensagem))
+        {
+            <div style="margin-top:1rem;">
+                <p class="form-label">Mensagem</p>
+                <p style="color:var(--color-text-muted);">@_reservaDetalhe.Mensagem</p>
+            </div>
+        }
+        <div style="margin-top:1.5rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+            <span class="form-label" style="margin-bottom:0;">Alterar estado:</span>
+            @foreach (var estado in Enum.GetValues<EstadoReserva>())
+            {
+                <button class="btn btn-outline" style="font-size:0.75rem;"
+                        @onclick="() => AlterarEstadoAsync(_reservaDetalhe.Id, estado)">
+                    @estado
+                </button>
+            }
+        </div>
+    </div>
+}
+
+<div class="admin-card">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Cliente</th>
+                <th>Tipo</th>
+                <th>Data</th>
+                <th>Estado</th>
+                <th>Recebida em</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in _reservas)
+            {
+                <tr>
+                    <td>@r.Id</td>
+                    <td>@r.NomeCliente</td>
+                    <td>@r.TipoSessao</td>
+                    <td>@(r.DataPreferida?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    <td>
+                        <span class="badge @BadgeCss(r.Estado)">@r.Estado</span>
+                    </td>
+                    <td>@r.CriadaEm.ToString("dd/MM/yyyy")</td>
+                    <td>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem;"
+                                @onclick="() => _reservaDetalhe = r">Ver</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Reserva> _reservas = [];
+    private Reserva? _reservaDetalhe;
+    private EstadoReserva? _filtro;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _reservas = await ReservaService.GetTodasAsync(_filtro);
+    }
+
+    private async Task SetFiltro(EstadoReserva? f)
+    {
+        _filtro = f;
+        await CarregarAsync();
+    }
+
+    private async Task AlterarEstadoAsync(int id, EstadoReserva estado)
+    {
+        await ReservaService.AtualizarEstadoAsync(id, estado);
+        await CarregarAsync();
+        _reservaDetalhe = _reservas.FirstOrDefault(r => r.Id == id);
+    }
+
+    private static string BadgeCss(EstadoReserva e) => e switch
+    {
+        EstadoReserva.Pendente => "badge-warning",
+        EstadoReserva.Confirmada => "badge-success",
+        EstadoReserva.Concluida => "badge-info",
+        EstadoReserva.Cancelada => "badge-danger",
+        _ => ""
+    };
+}

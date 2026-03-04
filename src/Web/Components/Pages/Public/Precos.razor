@@ -1,0 +1,90 @@
+@page "/precos"
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Models
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<PageTitle>Preços — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="Pacotes e preços para sessões de fotografia: retratos, eventos e muito mais." />
+</HeadContent>
+
+@if (_config?.MostrarPrecos == false)
+{
+    <div class="page-container page-top" style="text-align:center; padding:6rem 0;">
+        <h1 class="section-title">Página não disponível</h1>
+        <p style="color:var(--color-text-muted); margin:1rem 0 2rem;">Esta página não se encontra disponível de momento.</p>
+        <a href="/" class="btn btn-outline">Voltar ao início</a>
+    </div>
+}
+else
+{
+
+<div class="page-container page-top">
+    <div class="section-header text-center">
+        <h1 class="section-title">Preços & Pacotes</h1>
+        <p class="section-subtitle">Sessões personalizadas para cada momento</p>
+    </div>
+
+    @if (_pacotes.Count == 0)
+    {
+        <p style="text-align:center; color:var(--color-text-muted); padding:4rem 0;">
+            Em breve — para mais informações, entre em <a href="/contacto">contacto</a>.
+        </p>
+    }
+    else
+    {
+        <div class="pricing-grid" style="margin-bottom:4rem;">
+            @foreach (var p in _pacotes)
+            {
+                <div class="pricing-card @(p.Destaque ? "destaque" : "")">
+                    @if (p.Destaque)
+                    {
+                        <div style="color:var(--color-accent); font-size:0.7rem; text-transform:uppercase; letter-spacing:0.15em; margin-bottom:0.75rem;">
+                            Mais popular
+                        </div>
+                    }
+                    <h2 class="pricing-card-name">@p.Nome</h2>
+                    <p class="pricing-card-desc">@p.Descricao</p>
+                    <div class="pricing-card-price">
+                        @p.Preco.ToString("N0")€<span>/sessão</span>
+                    </div>
+                    <ul class="pricing-card-includes">
+                        @foreach (var item in p.Inclui)
+                        {
+                            <li>@item</li>
+                        }
+                    </ul>
+                    <a href="/reserva" class="btn @(p.Destaque ? "btn-primary" : "btn-outline")">
+                        Reservar
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="admin-card" style="text-align:center; max-width:600px; margin:0 auto 4rem;">
+        <h3 style="font-family:var(--font-serif); font-size:1.5rem; color:var(--color-white); margin-bottom:0.75rem;">
+            Sessão personalizada?
+        </h3>
+        <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">
+            Todos os trabalhos são únicos. Entre em contacto para um orçamento à medida das suas necessidades.
+        </p>
+        <a href="/contacto" class="btn btn-outline">Pedir orçamento</a>
+    </div>
+</div>
+}
+
+@code {
+    private ConfiguracaoSite? _config;
+    private List<PacotePreco> _pacotes = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+        if (_config?.MostrarPrecos != false)
+        {
+            _pacotes = await Db.PacotesPreco.OrderBy(p => p.Ordem).ToListAsync();
+        }
+    }
+}

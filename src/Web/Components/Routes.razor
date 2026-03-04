@@ -1,0 +1,21 @@
+@using EternalPhoto.Web.Components.Layout
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(PublicLayout)">
+            <NotAuthorized>
+                <RedirectToLogin />
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>404 — Página não encontrada</PageTitle>
+        <LayoutView Layout="typeof(PublicLayout)">
+            <div class="not-found">
+                <h1>404</h1>
+                <p>Página não encontrada.</p>
+                <a href="/">Voltar ao início</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

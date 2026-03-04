@@ -1,0 +1,73 @@
+@page "/blog"
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Models
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<PageTitle>Blog — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="Artigos e histórias sobre fotografia por Danilo Saraiva." />
+</HeadContent>
+
+@if (_config?.MostrarBlog == false)
+{
+    <div class="page-container page-top" style="text-align:center; padding:6rem 0;">
+        <h1 class="section-title">Página não disponível</h1>
+        <p style="color:var(--color-text-muted); margin:1rem 0 2rem;">Esta página não se encontra disponível de momento.</p>
+        <a href="/" class="btn btn-outline">Voltar ao início</a>
+    </div>
+}
+else
+{
+
+<div class="page-container page-top">
+    <div class="section-header">
+        <h1 class="section-title">Blog</h1>
+        <p class="section-subtitle">Artigos e histórias</p>
+    </div>
+
+    @if (_posts.Count == 0)
+    {
+        <p style="color:var(--color-text-muted); padding:4rem 0;">Nenhum artigo publicado ainda.</p>
+    }
+    else
+    {
+        <div class="blog-grid">
+            @foreach (var post in _posts)
+            {
+                <article class="blog-card">
+                    @if (!string.IsNullOrEmpty(post.ImagemCapaPath))
+                    {
+                        <img class="blog-card-img"
+                             src="/api/images/@post.ImagemCapaPath?w=600&format=webp"
+                             alt="@post.Titulo" loading="lazy" />
+                    }
+                    <div class="blog-card-body">
+                        <p class="blog-card-meta">@(post.PublicadoEm?.ToString("dd MMMM yyyy") ?? "")</p>
+                        <h2 class="blog-card-title">@post.Titulo</h2>
+                        <p class="blog-card-excerpt">@post.Resumo</p>
+                        <a href="/blog/@post.Slug" class="blog-card-link">Ler artigo →</a>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+}
+
+@code {
+    private ConfiguracaoSite? _config;
+    private List<BlogPost> _posts = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+        if (_config?.MostrarBlog != false)
+        {
+            _posts = await Db.BlogPosts
+                .Where(b => b.Publicado)
+                .OrderByDescending(b => b.PublicadoEm ?? b.CriadoEm)
+                .ToListAsync();
+        }
+    }
+}

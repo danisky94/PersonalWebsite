@@ -1,0 +1,53 @@
+@page "/admin"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Dashboard — EternalPhoto Admin</PageTitle>
+
+<h1 class="admin-page-title">Dashboard</h1>
+
+<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1.5rem; margin-bottom:2rem;">
+    <div class="admin-card" style="text-align:center;">
+        <p style="font-size:2.5rem; font-family:var(--font-serif); color:var(--color-accent);">@_numGalerias</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.08em;">Galerias</p>
+    </div>
+    <div class="admin-card" style="text-align:center;">
+        <p style="font-size:2.5rem; font-family:var(--font-serif); color:var(--color-accent);">@_numFotos</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.08em;">Fotografias</p>
+    </div>
+    <div class="admin-card" style="text-align:center;">
+        <p style="font-size:2.5rem; font-family:var(--font-serif); color:var(--color-accent);">@_numReservasPendentes</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.08em;">Reservas pendentes</p>
+    </div>
+    <div class="admin-card" style="text-align:center;">
+        <p style="font-size:2.5rem; font-family:var(--font-serif); color:var(--color-accent);">@_numMensagens</p>
+        <p style="color:var(--color-text-muted); font-size:0.85rem; text-transform:uppercase; letter-spacing:0.08em;">Mensagens não lidas</p>
+    </div>
+</div>
+
+<!-- Quick links -->
+<div class="admin-card">
+    <h2 style="font-family:var(--font-serif); font-size:1.25rem; color:var(--color-white); margin-bottom:1.5rem;">Acções rápidas</h2>
+    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+        <a href="/admin/galerias" class="btn btn-outline">Nova galeria</a>
+        <a href="/admin/blog" class="btn btn-outline">Novo artigo</a>
+        <a href="/admin/reservas" class="btn btn-outline">Ver reservas</a>
+        <a href="/admin/testemunhos" class="btn btn-outline">Aprovar testemunhos</a>
+    </div>
+</div>
+
+@code {
+    private int _numGalerias, _numFotos, _numReservasPendentes, _numMensagens;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _numGalerias = await Db.Galerias.CountAsync();
+        _numFotos = await Db.Fotos.CountAsync();
+        _numReservasPendentes = await Db.Reservas.CountAsync(r => r.Estado == EstadoReserva.Pendente);
+        _numMensagens = await Db.MensagensContacto.CountAsync(m => !m.Lida);
+    }
+}

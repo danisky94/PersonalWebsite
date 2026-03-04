@@ -1,0 +1,136 @@
+@page "/admin/galerias/{GaleriaId:int}/fotos"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Services
+@inject GaleriaService GaleriaService
+@inject ImageService ImageService
+@rendermode InteractiveServer
+
+<PageTitle>Fotografias — Admin</PageTitle>
+
+@if (_galeria == null)
+{
+    <p style="color:var(--color-text-muted);">A carregar...</p>
+}
+else
+{
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+        <div>
+            <a href="/admin/galerias" style="color:var(--color-text-muted); font-size:0.875rem;">← Galerias</a>
+            <h1 class="admin-page-title" style="margin-bottom:0; margin-top:0.5rem;">@_galeria.Titulo</h1>
+        </div>
+    </div>
+
+    <!-- Upload -->
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <h2 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--color-white); margin-bottom:1rem;">Adicionar fotografias</h2>
+        <InputFile OnChange="UploadFotosAsync" multiple accept="image/*" class="form-control" />
+        @if (_aUploading)
+        {
+            <p style="color:var(--color-accent); margin-top:0.75rem; font-size:0.875rem;">A carregar... @_uploadProgress / @_totalUpload</p>
+        }
+    </div>
+
+    <!-- Photos grid -->
+    <div class="admin-card">
+        @if (_galeria.Fotos.Count == 0)
+        {
+            <p style="color:var(--color-text-muted);">Nenhuma fotografia nesta galeria.</p>
+        }
+        else
+        {
+            <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem;">
+                @foreach (var foto in _galeria.Fotos.OrderBy(f => f.Ordem))
+                {
+                    <div style="position:relative; overflow:hidden; border-radius:4px;">
+                        <img src="/api/images/@foto.CaminhoFicheiro?w=300&format=webp"
+                             alt="@foto.AltText"
+                             style="width:100%; aspect-ratio:1; object-fit:cover;" />
+                        <div style="position:absolute; top:0.5rem; right:0.5rem; display:flex; gap:0.25rem;">
+                            <button class="btn btn-danger" style="padding:0.3rem 0.6rem; font-size:0.7rem; background:rgba(244,67,54,0.9); color:white; border-radius:2px;"
+                                    @onclick="() => EliminarFotoAsync(foto.Id)">✕</button>
+                        </div>
+                        <div style="padding:0.5rem; background:var(--color-surface);">
+                            <input type="text" class="form-control" style="font-size:0.75rem; padding:0.4rem;"
+                                   placeholder="Descrição / alt text"
+                                   value="@foto.AltText"
+                                   @onchange="e => AtualizarAltAsync(foto, e.Value?.ToString())" />
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int GaleriaId { get; set; }
+
+    private Galeria? _galeria;
+    private bool _aUploading;
+    private int _uploadProgress, _totalUpload;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _galeria = await GaleriaService.GetByIdAsync(GaleriaId);
+    }
+
+    private async Task UploadFotosAsync(InputFileChangeEventArgs e)
+    {
+        if (_galeria == null) return;
+        _aUploading = true;
+        _totalUpload = e.FileCount;
+        _uploadProgress = 0;
+
+        var pasta = _galeria.Tipo == TipoGaleria.Retratos ? "retratos" : "eventos";
+
+        foreach (var file in e.GetMultipleFiles(50))
+        {
+            using var ms = new System.IO.MemoryStream();
+            await file.OpenReadStream(50 * 1024 * 1024).CopyToAsync(ms);
+            ms.Position = 0;
+            var formFile = new FormFile(ms, 0, ms.Length, file.Name, file.Name)
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = file.ContentType
+            };
+            var caminho = await ImageService.SalvarFotoAsync(formFile, pasta);
+            var (w, h) = await ImageService.GetDimensoesAsync(caminho);
+
+            var foto = new Foto
+            {
+                GaleriaId = GaleriaId,
+                CaminhoFicheiro = caminho,
+                Ordem = _galeria.Fotos.Count + _uploadProgress,
+                LarguraOriginal = w > 0 ? w : null,
+                AlturaOriginal = h > 0 ? h : null
+            };
+            await GaleriaService.AdicionarFotoAsync(foto);
+            _uploadProgress++;
+            StateHasChanged();
+        }
+
+        await CarregarAsync();
+        _aUploading = false;
+    }
+
+    private async Task EliminarFotoAsync(int id)
+    {
+        var foto = _galeria?.Fotos.FirstOrDefault(f => f.Id == id);
+        if (foto != null)
+            ImageService.EliminarFoto(foto.CaminhoFicheiro);
+        await GaleriaService.EliminarFotoAsync(id);
+        await CarregarAsync();
+    }
+
+    private async Task AtualizarAltAsync(Foto foto, string? altText)
+    {
+        // Simple update via DbContext directly would need injection — placeholder
+        foto.AltText = altText;
+    }
+}

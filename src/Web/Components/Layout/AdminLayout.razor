@@ -1,0 +1,25 @@
+@inherits LayoutComponentBase
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <div class="admin-brand">
+            <a href="/">EternalPhoto</a>
+            <span>Admin</span>
+        </div>
+        <nav class="admin-nav">
+            <NavLink href="/admin" Match="NavLinkMatch.All"><span class="icon">🏠</span> Dashboard</NavLink>
+            <NavLink href="/admin/galerias"><span class="icon">🖼️</span> Galerias</NavLink>
+            <NavLink href="/admin/blog"><span class="icon">📝</span> Blog</NavLink>
+            <NavLink href="/admin/reservas"><span class="icon">📅</span> Reservas</NavLink>
+            <NavLink href="/admin/testemunhos"><span class="icon">⭐</span> Testemunhos</NavLink>
+            <NavLink href="/admin/precos"><span class="icon">💶</span> Preços</NavLink>
+            <NavLink href="/admin/definicoes"><span class="icon">⚙️</span> Definições</NavLink>
+        </nav>
+        <div class="admin-footer">
+            <a href="/logout">Sair</a>
+        </div>
+    </aside>
+    <main class="admin-main">
+        @Body
+    </main>
+</div>

@@ -1,0 +1,136 @@
+@page "/reserva"
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Models
+@using Microsoft.EntityFrameworkCore
+@using EternalPhoto.Web.Services
+@inject ReservaService ReservaService
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Reserva — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="Reserve uma sessão fotográfica com Danilo Saraiva." />
+</HeadContent>
+
+@if (_config?.MostrarReservas == false)
+{
+    <div class="page-container page-top" style="text-align:center; padding:6rem 0;">
+        <h1 class="section-title">Página não disponível</h1>
+        <p style="color:var(--color-text-muted); margin:1rem 0 2rem;">Esta página não se encontra disponível de momento.</p>
+        <a href="/" class="btn btn-outline">Voltar ao início</a>
+    </div>
+}
+else
+{
+
+<div class="page-container page-top">
+    <div class="section-header text-center">
+        <h1 class="section-title">Fazer Reserva</h1>
+        <p class="section-subtitle">Preencha o formulário e entraremos em contacto</p>
+    </div>
+
+    <div class="form-card">
+        @if (_enviado)
+        {
+            <div class="form-success" style="text-align:center; padding:3rem;">
+                <h2 style="font-family:var(--font-serif); font-size:1.75rem; color:var(--color-white); margin-bottom:1rem;">
+                    Pedido recebido!
+                </h2>
+                <p>Obrigado pelo seu interesse. Entraremos em contacto em breve para confirmar a disponibilidade.</p>
+            </div>
+        }
+        else
+        {
+            @if (!string.IsNullOrEmpty(_erro))
+            {
+                <div class="form-error">@_erro</div>
+            }
+
+            <EditForm Model="_form" OnValidSubmit="EnviarAsync" FormName="reserva">
+                <DataAnnotationsValidator />
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Nome completo *</label>
+                        <InputText class="form-control" @bind-Value="_form.NomeCliente" placeholder="O seu nome" />
+                        <ValidationMessage For="() => _form.NomeCliente" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email *</label>
+                        <InputText type="email" class="form-control" @bind-Value="_form.EmailCliente" placeholder="email@exemplo.pt" />
+                        <ValidationMessage For="() => _form.EmailCliente" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Telefone</label>
+                        <InputText type="tel" class="form-control" @bind-Value="_form.TelefoneCliente" placeholder="+351 900 000 000" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tipo de sessão *</label>
+                        <InputSelect class="form-control" @bind-Value="_form.TipoSessao">
+                            <option value="">Seleccione...</option>
+                            <option value="Retrato individual">Retrato individual</option>
+                            <option value="Retrato casal">Retrato casal</option>
+                            <option value="Retrato família">Retrato família</option>
+                            <option value="Evento corporativo">Evento corporativo</option>
+                            <option value="Evento cultural">Evento cultural</option>
+                            <option value="Outro">Outro</option>
+                        </InputSelect>
+                        <ValidationMessage For="() => _form.TipoSessao" />
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Data preferida</label>
+                        <InputDate class="form-control" @bind-Value="_form.DataPreferida" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Local</label>
+                        <InputText class="form-control" @bind-Value="_form.Local" placeholder="Localização pretendida" />
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Mensagem / Detalhes adicionais</label>
+                    <InputTextArea class="form-control" @bind-Value="_form.Mensagem" placeholder="Conte-nos mais sobre o que tem em mente..." rows="5" />
+                </div>
+                <button type="submit" class="btn btn-primary" disabled="@_aEnviar" style="width:100%;">
+                    @(_aEnviar ? "A enviar..." : "Enviar pedido de reserva")
+                </button>
+            </EditForm>
+        }
+    </div>
+</div>
+}
+
+@code {
+    private ConfiguracaoSite? _config;
+    private Reserva _form = new();
+    private bool _enviado;
+    private bool _aEnviar;
+    private string _erro = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+    }
+
+    private async Task EnviarAsync()
+    {
+        _aEnviar = true;
+        _erro = string.Empty;
+        try
+        {
+            await ReservaService.CriarAsync(_form);
+            _enviado = true;
+        }
+        catch (Exception ex)
+        {
+            _erro = "Ocorreu um erro ao enviar o pedido. Por favor tente novamente.";
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            _aEnviar = false;
+        }
+    }
+}

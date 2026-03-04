@@ -1,0 +1,110 @@
+@page "/contacto"
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Services
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject EmailService EmailService
+@rendermode InteractiveServer
+
+<PageTitle>Contacto — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="Entre em contacto com Danilo Saraiva — fotógrafo profissional." />
+</HeadContent>
+
+<div class="page-container page-top">
+    <div class="section-header text-center">
+        <h1 class="section-title">Contacto</h1>
+        <p class="section-subtitle">Estou aqui para ajudar</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:4rem; max-width:1000px; margin:0 auto 4rem; align-items:start;">
+        <!-- Info -->
+        <div>
+            <h2 style="font-family:var(--font-serif); font-size:1.75rem; color:var(--color-white); margin-bottom:1.5rem;">Vamos conversar</h2>
+            <p style="color:var(--color-text-muted); line-height:1.8; margin-bottom:2rem;">
+                Tem perguntas sobre os meus serviços, preços ou disponibilidade? Não hesite em entrar em contacto.
+                Respondo a todas as mensagens no prazo de 24 horas.
+            </p>
+            <div style="margin-bottom:1rem;">
+                <p style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--color-accent); margin-bottom:0.25rem;">Email</p>
+                <a href="mailto:foto@dsaraiva.pt" style="color:var(--color-text);">foto@dsaraiva.pt</a>
+            </div>
+            <div style="margin-bottom:2rem;">
+                <p style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--color-accent); margin-bottom:0.25rem;">Redes sociais</p>
+                <p style="color:var(--color-text-muted); font-size:0.875rem;">@@daniskyphoto</p>
+            </div>
+            <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+                <a href="https://instagram.com/daniskyphoto" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.75rem;">Instagram</a>
+                <a href="https://facebook.com/daniskyphoto" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.75rem;">Facebook</a>
+                <a href="https://behance.net/daniskyphoto" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:0.75rem;">Behance</a>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div>
+            @if (_enviado)
+            {
+                <div class="form-success">
+                    Mensagem enviada com sucesso! Responderei em breve.
+                </div>
+            }
+            else
+            {
+                @if (!string.IsNullOrEmpty(_erro))
+                {
+                    <div class="form-error">@_erro</div>
+                }
+                <EditForm Model="_form" OnValidSubmit="EnviarAsync" FormName="contacto">
+                    <DataAnnotationsValidator />
+                    <div class="form-group">
+                        <label class="form-label">Nome *</label>
+                        <InputText class="form-control" @bind-Value="_form.Nome" placeholder="O seu nome" />
+                        <ValidationMessage For="() => _form.Nome" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email *</label>
+                        <InputText type="email" class="form-control" @bind-Value="_form.Email" placeholder="email@exemplo.pt" />
+                        <ValidationMessage For="() => _form.Email" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mensagem *</label>
+                        <InputTextArea class="form-control" @bind-Value="_form.Mensagem" placeholder="A sua mensagem..." rows="5" />
+                        <ValidationMessage For="() => _form.Mensagem" />
+                    </div>
+                    <button type="submit" class="btn btn-primary" disabled="@_aEnviar" style="width:100%;">
+                        @(_aEnviar ? "A enviar..." : "Enviar mensagem")
+                    </button>
+                </EditForm>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private MensagemContacto _form = new();
+    private bool _enviado;
+    private bool _aEnviar;
+    private string _erro = string.Empty;
+
+    private async Task EnviarAsync()
+    {
+        _aEnviar = true;
+        _erro = string.Empty;
+        try
+        {
+            Db.MensagensContacto.Add(_form);
+            await Db.SaveChangesAsync();
+            await EmailService.EnviarNotificacaoContactoAsync(_form);
+            _enviado = true;
+        }
+        catch (Exception ex)
+        {
+            _erro = "Ocorreu um erro ao enviar a mensagem. Por favor tente novamente.";
+            Console.Error.WriteLine(ex);
+        }
+        finally
+        {
+            _aEnviar = false;
+        }
+    }
+}

@@ -1,0 +1,164 @@
+@page "/admin/definicoes"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Data
+@using EternalPhoto.Web.Services
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject ImageService ImageService
+@rendermode InteractiveServer
+
+<PageTitle>Definições — Admin</PageTitle>
+
+<h1 class="admin-page-title">Definições do Site</h1>
+
+@if (_config != null)
+{
+    <EditForm Model="_config" OnValidSubmit="GuardarAsync" FormName="form-definicoes">
+        <div class="admin-card" style="margin-bottom:1.5rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--color-white); margin-bottom:1.5rem;">Informação biográfica</h2>
+            <div class="form-group">
+                <label class="form-label">Bio curta (página inicial)</label>
+                <InputTextArea class="form-control" @bind-Value="_config.BioTexto" rows="3" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Bio completa</label>
+                <InputTextArea class="form-control" @bind-Value="_config.BioTextoCompleto" rows="6" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email de contacto</label>
+                <InputText type="email" class="form-control" @bind-Value="_config.EmailContacto" />
+            </div>
+            @if (!string.IsNullOrEmpty(_config.FotoPerfilPath))
+            {
+                <div class="form-group">
+                    <p class="form-label">Foto de perfil actual</p>
+                    <img src="/api/images/@_config.FotoPerfilPath?w=200" alt="Perfil" style="max-height:120px; border-radius:4px;" />
+                </div>
+            }
+            <div class="form-group">
+                <label class="form-label">Foto de perfil</label>
+                <InputFile OnChange="SelecionarPerfilAsync" accept="image/*" class="form-control" />
+            </div>
+        </div>
+
+        <div class="admin-card" style="margin-bottom:1.5rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--color-white); margin-bottom:1.5rem;">Redes sociais</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Instagram URL</label>
+                    <InputText type="url" class="form-control" @bind-Value="_config.InstagramUrl" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Facebook URL</label>
+                    <InputText type="url" class="form-control" @bind-Value="_config.FacebookUrl" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Behance URL</label>
+                    <InputText type="url" class="form-control" @bind-Value="_config.BehanceUrl" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">LinkedIn URL</label>
+                    <InputText type="url" class="form-control" @bind-Value="_config.LinkedInUrl" />
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-card" style="margin-bottom:1.5rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--color-white); margin-bottom:1.5rem;">Configuração SMTP</h2>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Host SMTP</label>
+                    <InputText class="form-control" @bind-Value="_config.SmtpHost" placeholder="smtp.gmail.com" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Porta</label>
+                    <InputNumber class="form-control" @bind-Value="_config.SmtpPort" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Utilizador</label>
+                    <InputText class="form-control" @bind-Value="_config.SmtpUser" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Palavra-passe</label>
+                    <InputText type="password" class="form-control" @bind-Value="_config.SmtpPass" />
+                </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+                <InputCheckbox @bind-Value="_config.SmtpSsl" id="smtp-ssl" />
+                <label for="smtp-ssl" style="color:var(--color-text);">Usar SSL/TLS</label>
+            </div>
+        </div>
+
+        @if (_guardado)
+        {
+            <div class="form-success" style="margin-bottom:1rem;">Definições guardadas com sucesso!</div>
+        }
+
+        <div class="admin-card" style="margin-bottom:1.5rem;">
+            <h2 style="font-family:var(--font-serif); font-size:1.1rem; color:var(--color-white); margin-bottom:1.5rem;">Visibilidade de páginas</h2>
+            <p style="color:var(--color-text-muted); font-size:0.85rem; margin-bottom:1.25rem;">Activa ou desactiva páginas públicas do site.</p>
+            <div style="display:flex; flex-direction:column; gap:0.85rem;">
+                <label style="display:flex; align-items:center; gap:0.65rem; cursor:pointer; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_config.MostrarPrecos" id="mostrar-precos" />
+                    Mostrar página de Preços
+                </label>
+                <label style="display:flex; align-items:center; gap:0.65rem; cursor:pointer; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_config.MostrarReservas" id="mostrar-reservas" />
+                    Mostrar página de Reservas
+                </label>
+                <label style="display:flex; align-items:center; gap:0.65rem; cursor:pointer; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_config.MostrarBlog" id="mostrar-blog" />
+                    Mostrar página de Blog
+                </label>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" disabled="@_aguardar">
+            @(_aguardar ? "A guardar..." : "Guardar definições")
+        </button>
+    </EditForm>
+}
+
+@code {
+    private ConfiguracaoSite? _config;
+    private bool _aguardar;
+    private bool _guardado;
+    private IBrowserFile? _perfilFile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+    }
+
+    private void SelecionarPerfilAsync(InputFileChangeEventArgs e) => _perfilFile = e.File;
+
+    private async Task GuardarAsync()
+    {
+        if (_config == null) return;
+        _aguardar = true;
+        _guardado = false;
+
+        if (_perfilFile != null)
+        {
+            using var ms = new System.IO.MemoryStream();
+            await _perfilFile.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+            ms.Position = 0;
+            var formFile = new FormFile(ms, 0, ms.Length, _perfilFile.Name, _perfilFile.Name)
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = _perfilFile.ContentType
+            };
+            _config.FotoPerfilPath = await ImageService.SalvarFotoAsync(formFile, "profile");
+        }
+
+        Db.ConfiguracoesSite.Update(_config);
+        await Db.SaveChangesAsync();
+        _guardado = true;
+        _aguardar = false;
+    }
+}

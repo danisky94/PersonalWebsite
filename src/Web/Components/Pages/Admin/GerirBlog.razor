@@ -1,0 +1,163 @@
+@page "/admin/blog"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Services
+@inject BlogService BlogService
+@inject ImageService ImageService
+@rendermode InteractiveServer
+
+<PageTitle>Blog — Admin</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+    <h1 class="admin-page-title" style="margin-bottom:0;">Blog</h1>
+    <button class="btn btn-primary" @onclick="NovoPosto">+ Novo artigo</button>
+</div>
+
+@if (_mostrarEditor)
+{
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <h2 style="font-family:var(--font-serif); font-size:1.25rem; color:var(--color-white); margin-bottom:1.5rem;">
+            @(_post?.Id > 0 ? "Editar artigo" : "Novo artigo")
+        </h2>
+        <EditForm Model="_post" OnValidSubmit="GuardarAsync" FormName="form-blog">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Título *</label>
+                    <InputText class="form-control" @bind-Value="_post!.Titulo" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Slug *</label>
+                    <InputText class="form-control" @bind-Value="_post.Slug" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Resumo</label>
+                <InputTextArea class="form-control" @bind-Value="_post.Resumo" rows="3" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Conteúdo (HTML)</label>
+                <InputTextArea class="form-control" @bind-Value="_post.Conteudo" rows="15" style="font-family:monospace; font-size:0.875rem;" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Tags (separadas por vírgula)</label>
+                <input type="text" class="form-control" value="@string.Join(", ", _post.Tags)"
+                       @onchange="e => _post.Tags = e.Value?.ToString()?.Split(',').Select(t => t.Trim()).Where(t => t.Length > 0).ToArray() ?? []" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Imagem de capa</label>
+                <InputFile OnChange="SelecionarCapaAsync" accept="image/*" class="form-control" />
+            </div>
+            <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_post.Publicado" /> Publicado
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_post.Destaque" /> Destaque
+                </label>
+            </div>
+            <div style="display:flex; gap:1rem;">
+                <button type="submit" class="btn btn-primary" disabled="@_aguardar">
+                    @(_aguardar ? "A guardar..." : "Guardar")
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _mostrarEditor = false">Cancelar</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
+<div class="admin-card">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Data</th>
+                <th>Estado</th>
+                <th>Destaque</th>
+                <th>Acções</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in _posts)
+            {
+                <tr>
+                    <td>@p.Titulo</td>
+                    <td>@(p.PublicadoEm?.ToString("dd/MM/yyyy") ?? p.CriadoEm.ToString("dd/MM/yyyy"))</td>
+                    <td><span class="badge @(p.Publicado ? "badge-success" : "badge-warning")">@(p.Publicado ? "Publicado" : "Rascunho")</span></td>
+                    <td>@(p.Destaque ? "✓" : "—")</td>
+                    <td style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem;" @onclick="() => EditarPosto(p)">Editar</button>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem; border-color:#f44336; color:#f44336;" @onclick="() => EliminarAsync(p.Id)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<BlogPost> _posts = [];
+    private BlogPost? _post;
+    private bool _mostrarEditor;
+    private bool _aguardar;
+    private IBrowserFile? _capaFile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _posts = await BlogService.GetTodosAsync();
+    }
+
+    private void NovoPosto() { _post = new BlogPost(); _mostrarEditor = true; }
+
+    private void EditarPosto(BlogPost p)
+    {
+        _post = new BlogPost
+        {
+            Id = p.Id, Titulo = p.Titulo, Slug = p.Slug,
+            Resumo = p.Resumo, Conteudo = p.Conteudo,
+            Tags = p.Tags, Publicado = p.Publicado, Destaque = p.Destaque,
+            ImagemCapaPath = p.ImagemCapaPath, PublicadoEm = p.PublicadoEm, CriadoEm = p.CriadoEm
+        };
+        _mostrarEditor = true;
+    }
+
+    private void SelecionarCapaAsync(InputFileChangeEventArgs e) => _capaFile = e.File;
+
+    private async Task GuardarAsync()
+    {
+        if (_post == null) return;
+        _aguardar = true;
+
+        if (_capaFile != null)
+        {
+            using var ms = new System.IO.MemoryStream();
+            await _capaFile.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+            ms.Position = 0;
+            var formFile = new FormFile(ms, 0, ms.Length, _capaFile.Name, _capaFile.Name)
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = _capaFile.ContentType
+            };
+            _post.ImagemCapaPath = await ImageService.SalvarFotoAsync(formFile, "blog");
+        }
+
+        if (_post.Id > 0)
+            await BlogService.AtualizarAsync(_post);
+        else
+            await BlogService.CriarAsync(_post);
+
+        await CarregarAsync();
+        _mostrarEditor = false;
+        _aguardar = false;
+    }
+
+    private async Task EliminarAsync(int id)
+    {
+        await BlogService.EliminarAsync(id);
+        await CarregarAsync();
+    }
+}

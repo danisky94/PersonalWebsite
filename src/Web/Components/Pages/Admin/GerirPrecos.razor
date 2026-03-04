@@ -1,0 +1,136 @@
+@page "/admin/precos"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Preços — Admin</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+    <h1 class="admin-page-title" style="margin-bottom:0;">Pacotes de Preços</h1>
+    <button class="btn btn-primary" @onclick="NovoPacote">+ Novo pacote</button>
+</div>
+
+@if (_mostrarForm)
+{
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <EditForm Model="_pacote" OnValidSubmit="GuardarAsync" FormName="form-preco">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Nome *</label>
+                    <InputText class="form-control" @bind-Value="_pacote!.Nome" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Preço (€)</label>
+                    <InputNumber class="form-control" @bind-Value="_pacote.Preco" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Descrição</label>
+                <InputTextArea class="form-control" @bind-Value="_pacote.Descricao" rows="2" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Inclui (uma item por linha)</label>
+                <textarea class="form-control" rows="6"
+                          value="@string.Join("\n", _pacote.Inclui)"
+                          @onchange="e => _pacote.Inclui = e.Value?.ToString()?.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray() ?? []">
+                </textarea>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Ordem</label>
+                    <InputNumber class="form-control" @bind-Value="_pacote.Ordem" />
+                </div>
+                <div class="form-group" style="display:flex; align-items:center; gap:1rem; padding-top:1.5rem;">
+                    <InputCheckbox @bind-Value="_pacote.Destaque" id="destaque" />
+                    <label for="destaque" style="color:var(--color-text);">Destaque</label>
+                </div>
+            </div>
+            <div style="display:flex; gap:1rem;">
+                <button type="submit" class="btn btn-primary" disabled="@_aguardar">
+                    @(_aguardar ? "A guardar..." : "Guardar")
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="() => _mostrarForm = false">Cancelar</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
+<div class="admin-card">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Preço</th>
+                <th>Destaque</th>
+                <th>Ordem</th>
+                <th>Acções</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in _pacotes)
+            {
+                <tr>
+                    <td>@p.Nome</td>
+                    <td>@p.Preco.ToString("N0")€</td>
+                    <td>@(p.Destaque ? "★" : "—")</td>
+                    <td>@p.Ordem</td>
+                    <td style="display:flex; gap:0.5rem;">
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem;" @onclick="() => EditarPacote(p)">Editar</button>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem; border-color:#f44336; color:#f44336;" @onclick="() => EliminarAsync(p.Id)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<PacotePreco> _pacotes = [];
+    private PacotePreco? _pacote;
+    private bool _mostrarForm;
+    private bool _aguardar;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _pacotes = await Db.PacotesPreco.OrderBy(p => p.Ordem).ToListAsync();
+    }
+
+    private void NovoPacote() { _pacote = new PacotePreco(); _mostrarForm = true; }
+
+    private void EditarPacote(PacotePreco p)
+    {
+        _pacote = new PacotePreco
+        {
+            Id = p.Id, Nome = p.Nome, Descricao = p.Descricao,
+            Inclui = p.Inclui.ToArray(), Preco = p.Preco,
+            Destaque = p.Destaque, Ordem = p.Ordem
+        };
+        _mostrarForm = true;
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (_pacote == null) return;
+        _aguardar = true;
+        if (_pacote.Id > 0)
+            Db.PacotesPreco.Update(_pacote);
+        else
+            Db.PacotesPreco.Add(_pacote);
+        await Db.SaveChangesAsync();
+        await CarregarAsync();
+        _mostrarForm = false;
+        _aguardar = false;
+    }
+
+    private async Task EliminarAsync(int id)
+    {
+        var p = await Db.PacotesPreco.FindAsync(id);
+        if (p != null) { Db.PacotesPreco.Remove(p); await Db.SaveChangesAsync(); }
+        await CarregarAsync();
+    }
+}

@@ -1,0 +1,43 @@
+@if (Testemunhos.Count > 0)
+{
+    <div class="testimonial-carousel">
+        <div class="testimonial-track" style="transform: translateX(-@(_atual * 100)%)">
+            @foreach (var t in Testemunhos)
+            {
+                <div class="testimonial-slide">
+                    <div class="testimonial-stars">
+                        @for (int i = 0; i < t.Classificacao; i++)
+                        {
+                            <span>★</span>
+                        }
+                    </div>
+                    <blockquote class="testimonial-text">@t.Texto</blockquote>
+                    <cite class="testimonial-author">— @t.NomeCliente</cite>
+                </div>
+            }
+        </div>
+        @if (Testemunhos.Count > 1)
+        {
+            <div class="testimonial-dots">
+                @for (int i = 0; i < Testemunhos.Count; i++)
+                {
+                    var idx = i;
+                    <button class="testimonial-dot @(i == _atual ? "active" : "")"
+                            @onclick="() => _atual = idx"
+                            aria-label="Testemunho @(i+1)"></button>
+                }
+            </div>
+            <button class="testimonial-prev" @onclick="Anterior" aria-label="Anterior">‹</button>
+            <button class="testimonial-next" @onclick="Seguinte" aria-label="Seguinte">›</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public List<Testemunho> Testemunhos { get; set; } = [];
+
+    private int _atual;
+
+    private void Anterior() => _atual = (_atual - 1 + Testemunhos.Count) % Testemunhos.Count;
+    private void Seguinte() => _atual = (_atual + 1) % Testemunhos.Count;
+}

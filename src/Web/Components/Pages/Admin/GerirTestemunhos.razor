@@ -1,0 +1,127 @@
+@page "/admin/testemunhos"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Testemunhos — Admin</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+    <h1 class="admin-page-title" style="margin-bottom:0;">Testemunhos</h1>
+    <button class="btn btn-primary" @onclick="() => _mostrarForm = !_mostrarForm">+ Adicionar</button>
+</div>
+
+@if (_mostrarForm)
+{
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <EditForm Model="_novo" OnValidSubmit="AdicionarAsync" FormName="form-testemunho">
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Nome do cliente *</label>
+                    <InputText class="form-control" @bind-Value="_novo!.NomeCliente" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Classificação (1-5)</label>
+                    <InputNumber class="form-control" @bind-Value="_novo.Classificacao" min="1" max="5" />
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Texto *</label>
+                <InputTextArea class="form-control" @bind-Value="_novo.Texto" rows="4" />
+            </div>
+            <div style="display:flex; gap:1.5rem; margin-bottom:1rem;">
+                <label style="display:flex; align-items:center; gap:0.5rem; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_novo.Aprovado" /> Aprovado
+                </label>
+                <label style="display:flex; align-items:center; gap:0.5rem; color:var(--color-text);">
+                    <InputCheckbox @bind-Value="_novo.Destaque" /> Destaque
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Adicionar</button>
+        </EditForm>
+    </div>
+}
+
+<div class="admin-card">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Texto</th>
+                <th>Classificação</th>
+                <th>Aprovado</th>
+                <th>Destaque</th>
+                <th>Acções</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in _testemunhos)
+            {
+                <tr>
+                    <td>@t.NomeCliente</td>
+                    <td style="max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@t.Texto</td>
+                    <td>@string.Concat(Enumerable.Repeat("★", t.Classificacao))</td>
+                    <td>
+                        <button class="badge @(t.Aprovado ? "badge-success" : "badge-warning")"
+                                @onclick="() => ToggleAprovadoAsync(t)">
+                            @(t.Aprovado ? "Sim" : "Não")
+                        </button>
+                    </td>
+                    <td>
+                        <button class="badge @(t.Destaque ? "badge-info" : "")"
+                                @onclick="() => ToggleDestaqueAsync(t)">
+                            @(t.Destaque ? "Sim" : "Não")
+                        </button>
+                    </td>
+                    <td>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem; border-color:#f44336; color:#f44336;"
+                                @onclick="() => EliminarAsync(t.Id)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Testemunho> _testemunhos = [];
+    private Testemunho _novo = new() { Classificacao = 5 };
+    private bool _mostrarForm;
+
+    protected override async Task OnInitializedAsync() => await CarregarAsync();
+
+    private async Task CarregarAsync()
+    {
+        _testemunhos = await Db.Testemunhos.OrderByDescending(t => t.CriadoEm).ToListAsync();
+    }
+
+    private async Task AdicionarAsync()
+    {
+        Db.Testemunhos.Add(_novo);
+        await Db.SaveChangesAsync();
+        _novo = new Testemunho { Classificacao = 5 };
+        _mostrarForm = false;
+        await CarregarAsync();
+    }
+
+    private async Task ToggleAprovadoAsync(Testemunho t)
+    {
+        t.Aprovado = !t.Aprovado;
+        await Db.SaveChangesAsync();
+    }
+
+    private async Task ToggleDestaqueAsync(Testemunho t)
+    {
+        t.Destaque = !t.Destaque;
+        await Db.SaveChangesAsync();
+    }
+
+    private async Task EliminarAsync(int id)
+    {
+        var t = await Db.Testemunhos.FindAsync(id);
+        if (t != null) { Db.Testemunhos.Remove(t); await Db.SaveChangesAsync(); }
+        await CarregarAsync();
+    }
+}

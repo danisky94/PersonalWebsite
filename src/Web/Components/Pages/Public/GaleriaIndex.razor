@@ -1,0 +1,68 @@
+@page "/galeria"
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>Galeria — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="Galeria de fotografia: retratos, estátuas vivas e cobertura de eventos." />
+</HeadContent>
+
+<div class="page-container page-top">
+    <div class="section-header">
+        <h1 class="section-title">Galeria</h1>
+        <p class="section-subtitle">Todos os trabalhos</p>
+    </div>
+
+    <div class="filter-tabs">
+        <button class="filter-tab @(_filtro == null ? "active" : "")" @onclick="() => SetFiltro(null)">Todos</button>
+        <button class="filter-tab @(_filtro == TipoGaleria.Retratos ? "active" : "")" @onclick="() => SetFiltro(TipoGaleria.Retratos)">Retratos</button>
+        <button class="filter-tab @(_filtro == TipoGaleria.Eventos ? "active" : "")" @onclick="() => SetFiltro(TipoGaleria.Eventos)">Eventos</button>
+    </div>
+
+    <div class="galleries-grid">
+        @foreach (var g in GaleriasFiltradas)
+        {
+            <a href="/galeria/@g.Slug" class="gallery-card">
+                @if (!string.IsNullOrEmpty(g.CapaImagemPath))
+                {
+                    <img class="gallery-card-img"
+                         src="/api/images/@g.CapaImagemPath?w=600&format=webp"
+                         alt="@g.Titulo" loading="lazy" />
+                }
+                else
+                {
+                    <div class="gallery-card-img" style="background:var(--color-surface);"></div>
+                }
+                <div class="gallery-card-overlay">
+                    <h2 class="gallery-card-title">@g.Titulo</h2>
+                    <p class="gallery-card-meta">@g.Tipo @(g.Ano.HasValue ? $"· {g.Ano}" : "")</p>
+                </div>
+            </a>
+        }
+    </div>
+
+    @if (!GaleriasFiltradas.Any())
+    {
+        <p class="gallery-empty">Nenhuma galeria encontrada.</p>
+    }
+</div>
+
+@code {
+    private List<Galeria> _galerias = [];
+    private TipoGaleria? _filtro;
+
+    private IEnumerable<Galeria> GaleriasFiltradas =>
+        _filtro.HasValue ? _galerias.Where(g => g.Tipo == _filtro) : _galerias;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _galerias = await Db.Galerias
+            .Where(g => g.Publicado)
+            .OrderBy(g => g.Ordem).ThenByDescending(g => g.Ano)
+            .ToListAsync();
+    }
+
+    private void SetFiltro(TipoGaleria? tipo) => _filtro = tipo;
+}

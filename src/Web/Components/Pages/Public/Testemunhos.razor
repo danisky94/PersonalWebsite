@@ -1,0 +1,63 @@
+@page "/testemunhos"
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+
+<PageTitle>Testemunhos — EternalPhoto</PageTitle>
+<HeadContent>
+    <meta name="description" content="O que dizem os clientes sobre a fotografia de Danilo Saraiva." />
+</HeadContent>
+
+<div class="page-container page-top">
+    <div class="section-header text-center">
+        <h1 class="section-title">Testemunhos</h1>
+        <p class="section-subtitle">A opinião dos nossos clientes</p>
+    </div>
+
+    @if (_testemunhos.Count == 0)
+    {
+        <p style="text-align:center; color:var(--color-text-muted); padding:4rem 0;">
+            Nenhum testemunho disponível ainda.
+        </p>
+    }
+    else
+    {
+        <div class="testemunhos-grid" style="margin-bottom:4rem;">
+            @foreach (var t in _testemunhos)
+            {
+                <div class="testemunho-card">
+                    <div class="testemunho-stars">
+                        @for (int i = 0; i < t.Classificacao; i++) { <span>★</span> }
+                        @for (int i = t.Classificacao; i < 5; i++) { <span style="opacity:0.3;">★</span> }
+                    </div>
+                    <p class="testemunho-text">"@t.Texto"</p>
+                    <p class="testemunho-author">— @t.NomeCliente</p>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- CTA -->
+    <div style="text-align:center; padding-bottom:4rem;">
+        <h2 style="font-family:var(--font-serif); font-size:1.75rem; color:var(--color-white); margin-bottom:1rem;">
+            Gostaria de partilhar a sua experiência?
+        </h2>
+        <p style="color:var(--color-text-muted); margin-bottom:1.5rem;">
+            Entre em contacto e partilhe a sua opinião sobre a sessão fotográfica.
+        </p>
+        <a href="/contacto" class="btn btn-outline">Entrar em contacto</a>
+    </div>
+</div>
+
+@code {
+    private List<Testemunho> _testemunhos = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _testemunhos = await Db.Testemunhos
+            .Where(t => t.Aprovado)
+            .OrderByDescending(t => t.Destaque)
+            .ThenByDescending(t => t.CriadoEm)
+            .ToListAsync();
+    }
+}

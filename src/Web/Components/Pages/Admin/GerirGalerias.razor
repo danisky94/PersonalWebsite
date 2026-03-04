@@ -1,0 +1,192 @@
+@page "/admin/galerias"
+@layout AdminLayout
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Editor")]
+@using EternalPhoto.Web.Services
+@inject GaleriaService GaleriaService
+@inject ImageService ImageService
+@inject NavigationManager Nav
+@rendermode InteractiveServer
+
+<PageTitle>Galerias — Admin</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2rem;">
+    <h1 class="admin-page-title" style="margin-bottom:0;">Galerias</h1>
+    <button class="btn btn-primary" @onclick="() => _mostrarForm = !_mostrarForm">
+        @(_mostrarForm ? "Cancelar" : "+ Nova galeria")
+    </button>
+</div>
+
+@if (_mostrarForm)
+{
+    <div class="admin-card" style="margin-bottom:2rem;">
+        <h2 style="font-family:var(--font-serif); font-size:1.25rem; color:var(--color-white); margin-bottom:1.5rem;">
+            @(_galeriaEditar?.Id > 0 ? "Editar galeria" : "Nova galeria")
+        </h2>
+        <EditForm Model="_galeriaEditar" OnValidSubmit="GuardarAsync" FormName="form-galeria">
+            <DataAnnotationsValidator />
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Título *</label>
+                    <InputText class="form-control" @bind-Value="_galeriaEditar!.Titulo" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Slug *</label>
+                    <InputText class="form-control" @bind-Value="_galeriaEditar.Slug" placeholder="url-amigavel" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Tipo</label>
+                    <InputSelect class="form-control" @bind-Value="_galeriaEditar.Tipo">
+                        <option value="@TipoGaleria.Retratos">Retratos</option>
+                        <option value="@TipoGaleria.Eventos">Eventos</option>
+                    </InputSelect>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ano</label>
+                    <InputNumber class="form-control" @bind-Value="_galeriaEditar.Ano" />
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Ordem</label>
+                    <InputNumber class="form-control" @bind-Value="_galeriaEditar.Ordem" />
+                </div>
+                <div class="form-group" style="display:flex; align-items:center; gap:1rem; padding-top:1.5rem;">
+                    <InputCheckbox @bind-Value="_galeriaEditar.Publicado" id="publicado" />
+                    <label for="publicado" style="color:var(--color-text);">Publicado</label>
+                </div>
+            </div>
+            @if (!string.IsNullOrEmpty(_galeriaEditar.CapaImagemPath))
+            {
+                <div class="form-group">
+                    <p class="form-label">Capa actual</p>
+                    <img src="/api/images/@_galeriaEditar.CapaImagemPath?w=200" alt="Capa" style="max-height:100px; border-radius:4px;" />
+                </div>
+            }
+            <div class="form-group">
+                <label class="form-label">Imagem de capa</label>
+                <InputFile OnChange="SelecionarCapaAsync" accept="image/*" class="form-control" />
+            </div>
+            <div style="display:flex; gap:1rem;">
+                <button type="submit" class="btn btn-primary" disabled="@_aguardar">
+                    @(_aguardar ? "A guardar..." : "Guardar")
+                </button>
+                <button type="button" class="btn btn-secondary" @onclick="CancelarEdicao">Cancelar</button>
+            </div>
+        </EditForm>
+    </div>
+}
+
+<div class="admin-card">
+    <table class="admin-table">
+        <thead>
+            <tr>
+                <th>Título</th>
+                <th>Tipo</th>
+                <th>Ano</th>
+                <th>Fotos</th>
+                <th>Estado</th>
+                <th>Acções</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var g in _galerias)
+            {
+                <tr>
+                    <td>@g.Titulo</td>
+                    <td>@g.Tipo</td>
+                    <td>@g.Ano</td>
+                    <td>@g.Fotos.Count</td>
+                    <td>
+                        <span class="badge @(g.Publicado ? "badge-success" : "badge-warning")">
+                            @(g.Publicado ? "Publicado" : "Rascunho")
+                        </span>
+                    </td>
+                    <td style="display:flex; gap:0.5rem;">
+                        <a href="/admin/galerias/@g.Id/fotos" class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem;">Fotos</a>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem;" @onclick="() => EditarGaleria(g)">Editar</button>
+                        <button class="btn btn-outline" style="font-size:0.75rem; padding:0.4rem 0.8rem; border-color:#f44336; color:#f44336;" @onclick="() => EliminarAsync(g.Id)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Galeria> _galerias = [];
+    private Galeria? _galeriaEditar;
+    private bool _mostrarForm;
+    private bool _aguardar;
+    private IBrowserFile? _capaFile;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarAsync();
+        _galeriaEditar = new Galeria();
+    }
+
+    private async Task CarregarAsync()
+    {
+        _galerias = await GaleriaService.GetTodasAsync();
+    }
+
+    private void EditarGaleria(Galeria g)
+    {
+        _galeriaEditar = new Galeria
+        {
+            Id = g.Id, Titulo = g.Titulo, Slug = g.Slug,
+            Tipo = g.Tipo, Ano = g.Ano, Ordem = g.Ordem,
+            Publicado = g.Publicado, CapaImagemPath = g.CapaImagemPath
+        };
+        _mostrarForm = true;
+    }
+
+    private void CancelarEdicao()
+    {
+        _galeriaEditar = new Galeria();
+        _mostrarForm = false;
+        _capaFile = null;
+    }
+
+    private void SelecionarCapaAsync(InputFileChangeEventArgs e)
+    {
+        _capaFile = e.File;
+    }
+
+    private async Task GuardarAsync()
+    {
+        if (_galeriaEditar == null) return;
+        _aguardar = true;
+
+        if (_capaFile != null)
+        {
+            var pasta = _galeriaEditar.Tipo == TipoGaleria.Retratos ? "retratos" : "eventos";
+            using var ms = new System.IO.MemoryStream();
+            await _capaFile.OpenReadStream(20 * 1024 * 1024).CopyToAsync(ms);
+            ms.Position = 0;
+            var formFile = new FormFile(ms, 0, ms.Length, _capaFile.Name, _capaFile.Name)
+            {
+                Headers = new HeaderDictionary(),
+                ContentType = _capaFile.ContentType
+            };
+            _galeriaEditar.CapaImagemPath = await ImageService.SalvarFotoAsync(formFile, pasta);
+        }
+
+        if (_galeriaEditar.Id > 0)
+            await GaleriaService.AtualizarAsync(_galeriaEditar);
+        else
+            await GaleriaService.CriarAsync(_galeriaEditar);
+
+        await CarregarAsync();
+        CancelarEdicao();
+        _aguardar = false;
+    }
+
+    private async Task EliminarAsync(int id)
+    {
+        await GaleriaService.EliminarAsync(id);
+        await CarregarAsync();
+    }
+}

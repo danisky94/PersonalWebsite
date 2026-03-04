@@ -1,0 +1,125 @@
+@page "/"
+@using EternalPhoto.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@rendermode InteractiveServer
+
+<PageTitle>EternalPhoto — Danilo Saraiva Fotógrafo</PageTitle>
+<HeadContent>
+    <meta name="description" content="Fotógrafo profissional especializado em retratos e eventos. Capturando momentos autênticos desde 2002." />
+</HeadContent>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+        <p class="hero-subtitle">Fotógrafo Profissional</p>
+        <h1 class="hero-title">Danilo<br/>Saraiva</h1>
+        <a href="/galeria" class="hero-cta">Ver Galeria</a>
+    </div>
+</section>
+
+<!-- Bio -->
+<section class="section">
+    <div class="page-container">
+        <div class="bio-section">
+            @if (!string.IsNullOrEmpty(_config?.FotoPerfilPath))
+            {
+                <div class="bio-image-wrap">
+                    <img class="bio-image" src="/api/images/@_config.FotoPerfilPath?w=700&format=webp" alt="Danilo Saraiva" />
+                </div>
+            }
+            <div class="bio-text">
+                <p class="bio-tagline">Sobre o fotógrafo</p>
+                <h2 class="bio-title">Uma paixão que<br/>nasceu em 2002</h2>
+                <p class="bio-description">@(_config?.BioTexto ?? "Fotógrafo profissional especializado em retratos e eventos.")</p>
+                <a href="/contacto" class="btn btn-outline">Entrar em contacto</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Featured Galleries -->
+@if (_galerias.Count > 0)
+{
+    <section class="section section-alt">
+        <div class="page-container">
+            <div class="section-header text-center">
+                <h2 class="section-title">Trabalhos Recentes</h2>
+                <p class="section-subtitle">Selecção da galeria</p>
+            </div>
+            <div class="galleries-grid">
+                @foreach (var g in _galerias.Take(6))
+                {
+                    <a href="/galeria/@g.Slug" class="gallery-card">
+                        @if (!string.IsNullOrEmpty(g.CapaImagemPath))
+                        {
+                            <img class="gallery-card-img"
+                                 src="/api/images/@g.CapaImagemPath?w=600&format=webp"
+                                 alt="@g.Titulo" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="gallery-card-img" style="background: #1a1a1a;"></div>
+                        }
+                        <div class="gallery-card-overlay">
+                            <h3 class="gallery-card-title">@g.Titulo</h3>
+                            <p class="gallery-card-meta">@g.Tipo.ToString() @(g.Ano.HasValue ? $"· {g.Ano}" : "")</p>
+                        </div>
+                    </a>
+                }
+            </div>
+            <div style="text-align:center; margin-top:2.5rem;">
+                <a href="/galeria" class="btn btn-outline">Ver toda a galeria</a>
+            </div>
+        </div>
+    </section>
+}
+
+<!-- Testimonials -->
+@if (_testemunhos.Count > 0)
+{
+    <section class="section">
+        <div class="page-container" style="max-width:900px;">
+            <div class="section-header text-center">
+                <h2 class="section-title">O que dizem os clientes</h2>
+            </div>
+            <TestimonialCarousel Testemunhos="_testemunhos" />
+            <div style="text-align:center; margin-top:2rem;">
+                <a href="/testemunhos" class="btn btn-outline">Ver todos os testemunhos</a>
+            </div>
+        </div>
+    </section>
+}
+
+<!-- CTA -->
+<section class="section section-alt">
+    <div class="page-container" style="text-align:center; max-width:600px;">
+        <h2 class="section-title">Vamos trabalhar juntos?</h2>
+        <p style="color:var(--color-text-muted); margin: 1rem 0 2rem;">
+            Seja para retratos, eventos ou qualquer outra sessão fotográfica, estou disponível para capturar os seus momentos mais especiais.
+        </p>
+        <div style="display:flex; gap:1rem; justify-content:center; flex-wrap:wrap;">
+            <a href="/reserva" class="btn btn-primary">Fazer Reserva</a>
+            <a href="/precos" class="btn btn-secondary">Ver Preços</a>
+        </div>
+    </div>
+</section>
+
+@code {
+    private List<Galeria> _galerias = [];
+    private List<Testemunho> _testemunhos = [];
+    private ConfiguracaoSite? _config;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _config = await Db.ConfiguracoesSite.FirstOrDefaultAsync();
+        _galerias = await Db.Galerias
+            .Where(g => g.Publicado)
+            .OrderBy(g => g.Ordem).ThenByDescending(g => g.Ano)
+            .ToListAsync();
+        _testemunhos = await Db.Testemunhos
+            .Where(t => t.Aprovado && t.Destaque)
+            .ToListAsync();
+    }
+}

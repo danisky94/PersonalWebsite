@@ -1,0 +1,36 @@
+@page
+@model EternalPhoto.Web.Pages.LoginModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login — EternalPhoto Admin</title>
+    <link rel="stylesheet" href="/css/site.css" />
+</head>
+<body class="login-body">
+    <div class="login-card">
+        <h1>EternalPhoto</h1>
+        <h2>Área Administrativa</h2>
+        @if (!string.IsNullOrEmpty(Model.Erro))
+        {
+            <div class="alert alert-error">@Model.Erro</div>
+        }
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="form-group">
+                <label for="username">Utilizador</label>
+                <input type="text" id="username" name="username" required autofocus />
+            </div>
+            <div class="form-group">
+                <label for="password">Palavra-passe</label>
+                <input type="password" id="password" name="password" required />
+            </div>
+            <button type="submit">Entrar</button>
+        </form>
+    </div>
+</body>
+</html>
